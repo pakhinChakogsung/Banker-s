@@ -6,22 +6,37 @@
     <title>Banker's Algorithm Simulator</title>
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     
     <style>
         /* --- CSS Variables & Global --- */
         :root {
             --sidebar-width: 260px;
-            --primary-color: #4f00bc;
-            --glass-bg: rgba(255, 255, 255, 0.92);
-            --glass-border: rgba(255, 255, 255, 0.4);
+            --main-bg-start: #1b162a;
+            --main-bg-end: #361771;
+            
+            --glass-bg-sidebar: rgba(255, 255, 255, 0.1);
+            --glass-border-sidebar: rgba(255, 255, 255, 0.1); 
+            
+            --card-bg: rgba(255, 255, 255, 0.1);
+            --card-border: rgba(255, 255, 255, 0.25);
+            
+            --text-light: #ffffff;
+            --text-dim: rgba(255, 255, 255, 0.85);
+            
+            --table-border: rgba(255, 255, 255, 0.3);
+            --input-bg: rgba(255, 255, 255, 0.15);
+            
+            --primary-highlight: #a8a0ff; 
+            --secondary-highlight: #7c73e6;
         }
 
         body {
             font-family: 'Sarabun', sans-serif;
             margin: 0;
             padding: 0;
-            color: #333;
-            background: linear-gradient(135deg, #4f00bc, #2b74b9, #35c3c1, #8000ff);
+            color: var(--text-light);
+            background: linear-gradient(135deg, var(--main-bg-start) 0%, var(--main-bg-end) 100%);
             background-size: 400% 400%;
             animation: gradientBG 20s ease infinite;
             height: 100vh;
@@ -36,17 +51,11 @@
 
         /* --- Part 1: Welcome / Landing Page --- */
         #landing-page {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
             z-index: 999;
             transition: transform 0.8s cubic-bezier(0.68, -0.55, 0.27, 1.55), opacity 0.5s ease;
+            overflow: hidden;
         }
 
         #landing-page.slide-up {
@@ -55,31 +64,54 @@
             pointer-events: none;
         }
 
-        .welcome-card {
-            background: rgba(255, 255, 255, 0.15);
-            backdrop-filter: blur(20px);
-            padding: 60px;
-            border-radius: 30px;
-            border: 1px solid rgba(255,255,255,0.3);
-            text-align: center;
-            color: white;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.2);
-            max-width: 600px;
-            animation: float 6s ease-in-out infinite;
+        /* --- Decoration (รูปตกแต่งพื้นหลัง) --- */
+        .decoration-bg {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1; pointer-events: none;
+        }
+        .floating-icon {
+            position: absolute;
+            color: rgba(255, 255, 255, 0.05);
+            animation: floatIcon 8s ease-in-out infinite;
+        }
+        .icon-1 { top: 10%; left: 10%; font-size: 150px; animation-delay: 0s; }
+        .icon-2 { bottom: 15%; right: 10%; font-size: 200px; animation-delay: 2s; }
+        .icon-3 { top: 20%; right: 20%; font-size: 80px; animation-delay: 4s; color: rgba(168, 160, 255, 0.1); }
+        .icon-4 { bottom: 20%; left: 20%; font-size: 100px; animation-delay: 1s; color: rgba(124, 115, 230, 0.1); }
+
+        @keyframes floatIcon {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
         }
 
-        .welcome-icon { font-size: 80px; margin-bottom: 20px; text-shadow: 0 0 20px rgba(255,255,255,0.6); }
-        .welcome-title { font-size: 3em; font-weight: 700; margin: 0 0 10px 0; text-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+        /* --- Welcome Card --- */
+        .welcome-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            padding: 60px;
+            border-radius: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            text-align: center;
+            color: var(--text-light);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+            max-width: 600px;
+            animation: floatCard 6s ease-in-out infinite;
+            z-index: 10;
+        }
+
+        .welcome-icon { font-size: 80px; margin-bottom: 20px; color: var(--primary-highlight); text-shadow: 0 0 25px rgba(168, 160, 255, 0.6); }
+        .welcome-title { font-size: 3em; font-weight: 700; margin: 0 0 10px 0; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
         .welcome-desc { font-size: 1.2em; margin-bottom: 40px; opacity: 0.9; font-weight: 300; }
 
         .start-btn {
-            background: white; color: var(--primary-color); border: none; padding: 15px 50px;
+            background: var(--primary-highlight); color: #1b162a;
+            border: none; padding: 15px 50px;
             font-size: 1.5em; font-weight: bold; border-radius: 50px; cursor: pointer;
-            transition: all 0.3s ease; box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            transition: all 0.3s ease; box-shadow: 0 5px 20px rgba(168, 160, 255, 0.4);
             display: inline-flex; align-items: center; gap: 10px;
         }
-        .start-btn:hover { transform: scale(1.05); box-shadow: 0 10px 30px rgba(0,0,0,0.3); background: #f0f0f0; }
-        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-20px); } 100% { transform: translateY(0px); } }
+        .start-btn:hover { transform: scale(1.05); box-shadow: 0 10px 30px rgba(168, 160, 255, 0.6); background: #ffffff; }
+        @keyframes floatCard { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-10px); } }
 
         /* --- Part 2: Main Application --- */
         #app-container {
@@ -90,88 +122,133 @@
 
         /* Sidebar */
         .sidebar {
-            width: var(--sidebar-width); background: rgba(255, 255, 255, 0.2); backdrop-filter: blur(15px);
-            border-right: 1px solid var(--glass-border); display: flex; flex-direction: column;
+            width: var(--sidebar-width); background: var(--glass-bg-sidebar); backdrop-filter: blur(15px);
+            border-right: 1px solid var(--glass-border-sidebar); display: flex; flex-direction: column;
             padding: 20px; box-sizing: border-box;
         }
-        .app-logo { font-size: 24px; font-weight: 700; color: white; margin-bottom: 40px; display: flex; align-items: center; gap: 10px; text-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        .app-logo { font-size: 24px; font-weight: 700; color: var(--text-light); margin-bottom: 40px; display: flex; align-items: center; gap: 10px; text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
         .nav-menu { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
-        .nav-item { padding: 15px 20px; border-radius: 12px; cursor: pointer; color: rgba(255, 255, 255, 0.8); font-weight: 500; font-size: 16px; display: flex; align-items: center; gap: 15px; transition: all 0.3s ease; }
-        .nav-item:hover { background: rgba(255, 255, 255, 0.15); color: white; }
-        .nav-item.active { background: white; color: var(--primary-color); box-shadow: 0 4px 15px rgba(0,0,0,0.1); font-weight: 700; }
+        .nav-item { padding: 15px 20px; border-radius: 12px; cursor: pointer; color: var(--text-dim); font-weight: 500; font-size: 16px; display: flex; align-items: center; gap: 15px; transition: all 0.3s ease; }
+        .nav-item:hover { background: rgba(255, 255, 255, 0.15); color: var(--text-light); }
+        .nav-item.active { background: var(--primary-highlight); color: #1b162a; box-shadow: 0 4px 15px rgba(168, 160, 255, 0.3); font-weight: 700; }
         .nav-item i { font-size: 18px; width: 20px; text-align: center; }
 
         /* Main Content */
         .main-content { flex: 1; padding: 30px; overflow-y: auto; display: flex; justify-content: center; align-items: flex-start; }
-        .content-card { background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 20px; padding: 40px; width: 100%; max-width: 900px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); display: none; }
+        
+        .content-card {
+            background: var(--card-bg); border: 1px solid var(--card-border);
+            border-radius: 20px; padding: 40px; width: 100%; max-width: 900px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.25); display: none;
+        }
         .content-card.active { display: block; animation: fadeIn 0.5s ease-out; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
         /* Elements */
-        h2 { color: #1a237e; margin-top: 0; border-bottom: 2px solid #e0e0e0; padding-bottom: 15px; margin-bottom: 25px; display: flex; align-items: center; gap: 10px; }
-        h3 { color: #3949ab; margin-top: 25px; }
-        .input-group { margin-bottom: 20px; }
-        .input-group label { display: block; margin-bottom: 8px; font-weight: 500; color: #3949ab; }
-        .input-group input { width: 100%; max-width: 300px; padding: 12px; border-radius: 8px; border: 2px solid #ddd; font-size: 16px; transition: 0.3s; }
-        .input-group input:focus { border-color: #4f00bc; outline: none; }
+        h2 { color: var(--primary-highlight); margin-top: 0; border-bottom: 2px solid rgba(255,255,255,0.2); padding-bottom: 15px; margin-bottom: 25px; display: flex; align-items: center; gap: 10px; text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+        h3 { color: var(--secondary-highlight); margin-top: 25px; font-weight: 600; letter-spacing: 0.5px; }
         
-        .table-responsive { overflow-x: auto; margin-bottom: 20px;}
+        .input-group { margin-bottom: 20px; }
+        .input-group label { display: block; margin-bottom: 8px; font-weight: 500; color: var(--text-light); }
+        .input-group input { 
+            width: 100%; max-width: 300px; padding: 12px; border-radius: 8px; 
+            border: 2px solid var(--table-border); background: var(--input-bg);
+            color: var(--text-light); font-size: 16px; transition: 0.3s; font-weight: 500;
+        }
+        .input-group input:focus { border-color: var(--primary-highlight); outline: none; box-shadow: 0 0 0 3px rgba(168, 160, 255, 0.25); background: rgba(255,255,255,0.2); }
+        
+        /* Table & Progress Bar Styles (เพิ่มใหม่) */
+        .table-responsive { overflow-x: auto; margin-bottom: 20px; }
         table { width: 100%; border-collapse: collapse; min-width: 500px; }
-        th { background: #e8eaf6; color: #1a237e; padding: 12px; border: 1px solid #ddd; }
-        td { padding: 8px; border: 1px solid #ddd; text-align: center; }
-        td input { width: 60px; padding: 8px; text-align: center; border-radius: 5px; border: 1px solid #ccc; }
-        td input:focus { border-color: #4f00bc; outline: none; transform: scale(1.05); }
+        th { 
+            background: rgba(255,255,255,0.2); color: #fff; padding: 12px; 
+            border: 1px solid var(--table-border); font-weight: 600;
+        }
+        td { 
+            padding: 8px; border: 1px solid var(--table-border); 
+            text-align: center; color: var(--text-light); 
+            position: relative; /* สำหรับ Progress Bar */
+        }
+        td input { 
+            width: 60px; padding: 8px; text-align: center; border-radius: 5px; 
+            border: 1px solid var(--table-border); background: var(--input-bg);
+            color: #fff; font-weight: 500;
+        }
+        td input:focus { border-color: var(--secondary-highlight); outline: none; transform: scale(1.05); background: rgba(255,255,255,0.25); }
+
+        /* CSS สำหรับ Progress Bar ในตาราง */
+        .progress-bg {
+            position: relative;
+            z-index: 1; /* ให้ตัวหนังสืออยู่บน */
+        }
+        .progress-bar {
+            position: absolute;
+            top: 0; left: 0; bottom: 0;
+            background: rgba(124, 115, 230, 0.4); /* สีม่วงจางๆ */
+            z-index: -1; /* อยู่หลังตัวเลข */
+            transition: width 0.8s cubic-bezier(0.25, 1, 0.5, 1); /* Animation สวยๆ */
+        }
 
         /* Buttons */
         .button-group { display: flex; gap: 15px; flex-wrap: wrap; margin-top: 20px; }
-        .action-btn { background: linear-gradient(135deg, #5753C9, #836FFF); color: white; border: none; padding: 12px 30px; border-radius: 50px; font-size: 16px; font-weight: 700; cursor: pointer; transition: 0.3s; box-shadow: 0 4px 15px rgba(87, 83, 201, 0.3); display: inline-flex; align-items: center; gap: 8px; }
-        .action-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(87, 83, 201, 0.5); }
-        .btn-secondary { background: #78909c; box-shadow: none; }
-        .btn-secondary:hover { background: #607d8b; }
-        
-        /* Results */
-        .result-box { padding: 20px; border-radius: 10px; text-align: center; margin-top: 20px; font-size: 1.2em; font-weight: bold; }
-        .res-safe { background: #e8f5e9; color: #2e7d32; border: 2px solid #a5d6a7; }
-        .res-unsafe { background: #ffebee; color: #c62828; border: 2px solid #ef9a9a; }
-        
-        /* Log Box */
-        .log-container {
-            margin-top: 25px;
-            background: #f8f9fa;
-            border-radius: 10px;
-            padding: 15px;
-            border: 1px solid #e9ecef;
-            font-family: monospace;
-            font-size: 0.9em;
-            max-height: 300px;
-            overflow-y: auto;
+        .action-btn {
+            background: linear-gradient(135deg, var(--primary-highlight), var(--secondary-highlight));
+            color: #1b162a; border: none; padding: 12px 30px; border-radius: 50px;
+            font-size: 16px; font-weight: 700; cursor: pointer; transition: 0.3s;
+            box-shadow: 0 4px 15px rgba(168, 160, 255, 0.3); 
+            display: inline-flex; align-items: center; gap: 8px;
         }
-        .log-entry { padding: 5px 0; border-bottom: 1px dashed #ddd; }
-        .log-success { color: green; }
-        .log-fail { color: #d32f2f; }
-        .log-finish { font-weight: bold; color: #1976d2; margin-top: 10px; }
+        .action-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(168, 160, 255, 0.5); color: white; }
+        .btn-secondary { background: rgba(255,255,255,0.2); color: var(--text-light); box-shadow: none; border: 1px solid rgba(255,255,255,0.1); }
+        .btn-secondary:hover { background: rgba(255,255,255,0.3); color: white; }
+        
+        /* Results & Logs */
+        .result-box { padding: 20px; border-radius: 10px; text-align: center; margin-top: 20px; font-size: 1.2em; font-weight: bold; border: 2px solid transparent; }
+        .res-safe { background: rgba(46, 125, 50, 0.2); color: #a5d6a7; border-color: #2e7d32; }
+        .res-unsafe { background: rgba(198, 40, 40, 0.2); color: #ef9a9a; border-color: #c62828; }
+        
+        .log-container {
+            margin-top: 25px; background: rgba(0,0,0,0.2); 
+            border-radius: 10px; padding: 15px; border: 1px solid rgba(255,255,255,0.15);
+            font-family: monospace; font-size: 0.9em; max-height: 300px; overflow-y: auto;
+            white-space: pre-wrap; word-wrap: break-word; color: var(--text-light);
+        }
+        .log-entry { padding: 5px 0; border-bottom: 1px dashed rgba(255,255,255,0.2); }
+        .log-success { color: #69f0ae; font-weight: 600; }
+        .log-fail { color: #ff5252; font-weight: 600; }
+        .log-finish { font-weight: bold; color: var(--primary-highlight); margin-top: 10px; }
 
         ::-webkit-scrollbar { width: 8px; height: 8px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.3); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.5); }
     </style>
 </head>
 <body>
 
     <div id="landing-page">
+        <div class="decoration-bg">
+            <i class="fa-solid fa-database floating-icon icon-1"></i>
+            <i class="fa-solid fa-microchip floating-icon icon-2"></i>
+            <i class="fa-solid fa-shield-halved floating-icon icon-3"></i>
+            <i class="fa-solid fa-network-wired floating-icon icon-4"></i>
+        </div>
+
         <div class="welcome-card">
-            <div class="welcome-icon"><i class="fa-solid fa-shield-halved"></i></div>
+            <div class="welcome-icon"><i class="fa-solid fa-layer-group"></i></div>
             <h1 class="welcome-title">Banker's Simulator</h1>
-            <p class="welcome-desc">โปรแกรมจำลองอัลกอริทึมการจัดการทรัพยากร<br>เพื่อป้องกันภาวะ Deadlock ในระบบปฏิบัติการ</p>
-            <button class="start-btn" onclick="enterApplication()">เริ่มใช้งาน <i class="fa-solid fa-circle-play"></i></button>
+            <p class="welcome-desc">โปรแกรมจำลองอัลกอริทึมการจัดการทรัพยากร<br>เพื่อป้องกันภาวะ Deadlock (Deadlock Avoidance)</p>
+            <button class="start-btn" onclick="enterApplication()">
+                เริ่มใช้งาน <i class="fa-solid fa-arrow-right"></i>
+            </button>
         </div>
     </div>
 
     <div id="app-container">
         <nav class="sidebar">
-            <div class="app-logo"><i class="fa-solid fa-building-columns"></i>Banker's Sim</div>
+            <div class="app-logo"><i class="fa-solid fa-building-columns"></i> Banker's Sim</div>
             <ul class="nav-menu">
-                <li class="nav-item active" onclick="switchTab('setup')"><i class="fa-solid fa-gear"></i> ตั้งค่าระบบ</li>
+                <li class="nav-item active" onclick="switchTab('setup')"><i class="fa-solid fa-sliders"></i> ตั้งค่าระบบ</li>
                 <li class="nav-item" onclick="switchTab('data')"><i class="fa-solid fa-pen-to-square"></i> กรอกข้อมูล</li>
                 <li class="nav-item" onclick="switchTab('result')"><i class="fa-solid fa-chart-pie"></i> ผลการวิเคราะห์</li>
             </ul>
@@ -179,27 +256,31 @@
 
         <main class="main-content">
             <div id="screen-setup" class="content-card active">
-                <h2><i class="fa-solid fa-sliders"></i> ตั้งค่าเริ่มต้น (System Setup)</h2>
-                <p>กำหนดขนาดของระบบที่ต้องการจำลอง เพื่อสร้างตารางข้อมูล</p>
+                <h2><i class="fa-solid fa-gear"></i> ตั้งค่าเริ่มต้น (System Setup)</h2>
+                <p style="color:rgba(255,255,255,0.8); margin-bottom:30px;">กำหนดขนาดของระบบที่ต้องการจำลอง (จำนวน Process และประเภททรัพยากร) เพื่อสร้างตารางข้อมูล</p>
                 <div class="input-group">
                     <label>จำนวน Process (n):</label>
-                    <input type="number" id="val-n" value="5" min="1">
+                    <input type="number" id="val-n" value="5" min="1" placeholder="เช่น 5">
                 </div>
                 <div class="input-group">
                     <label>จำนวน Resource Type (m):</label>
-                    <input type="number" id="val-m" value="3" min="1">
+                    <input type="number" id="val-m" value="3" min="1" placeholder="เช่น 3">
                 </div>
                 <button class="action-btn" onclick="initializeTables()">
-                    ถัดไป: สร้างตาราง <i class="fa-solid fa-arrow-right"></i>
+                    สร้างตารางข้อมูล <i class="fa-solid fa-chevron-right"></i>
                 </button>
             </div>
 
             <div id="screen-data" class="content-card">
-                <h2><i class="fa-solid fa-table-list"></i> กรอกข้อมูลทรัพยากร</h2>
+                <h2><i class="fa-solid fa-database"></i> กรอกข้อมูลทรัพยากร</h2>
+                <p style="color:rgba(255,255,255,0.8); margin-bottom:20px;">กรอกตัวเลขลงในตาราง หรือกดปุ่ม "สุ่มข้อมูล" เพื่อทดสอบ</p>
+
                 <h3>1. Allocation Matrix (ถือครองอยู่)</h3>
                 <div id="tbl-allocation" class="table-responsive"></div>
+
                 <h3>2. Max Matrix (ต้องการสูงสุด)</h3>
                 <div id="tbl-max" class="table-responsive"></div>
+
                 <h3>3. Available Vector (ว่างอยู่)</h3>
                 <div id="tbl-available" class="table-responsive"></div>
                 
@@ -208,7 +289,7 @@
                         <i class="fa-solid fa-shuffle"></i> สุ่มข้อมูล
                     </button>
                     <button class="action-btn" onclick="calculateAndShowResult()">
-                        วิเคราะห์สถานะ <i class="fa-solid fa-calculator"></i>
+                        วิเคราะห์สถานะ <i class="fa-solid fa-magnifying-glass-chart"></i>
                     </button>
                 </div>
             </div>
@@ -219,19 +300,19 @@
                 <h3>ตาราง Need (Max - Allocation)</h3>
                 <div id="tbl-need" class="table-responsive"></div>
                 
-                <h3>สรุปสถานะระบบ</h3>
+                <h3>สถานะของระบบ</h3>
                 <div id="result-display">
-                    <p style="color: #666;">กรุณากดคำนวณในหน้า "กรอกข้อมูล"</p>
+                    <p style="color: rgba(255,255,255,0.6); font-style:italic;">กรุณากดคำนวณในหน้า "กรอกข้อมูล"</p>
                 </div>
                 
-                <h3><i class="fa-solid fa-list-ol"></i> ขั้นตอนการตรวจสอบ</h3>
+                <h3><i class="fa-solid fa-clipboard-list"></i> ขั้นตอนการตรวจสอบ (Step-by-Step)</h3>
                 <div id="calculation-log" class="log-container">
                     รอการประมวลผล...
                 </div>
 
-                <div style="margin-top: 30px;">
+                <div style="margin-top: 40px; text-align:center;">
                     <button class="action-btn btn-secondary" onclick="switchTab('setup')">
-                        <i class="fa-solid fa-rotate-right"></i> เริ่มใหม่ทั้งหมด
+                        <i class="fa-solid fa-rotate-left"></i> เริ่มใหม่ทั้งหมด
                     </button>
                 </div>
             </div>
@@ -292,25 +373,22 @@
             switchTab('data');
         }
 
-        // --- ฟังก์ชันสุ่มข้อมูล (New Feature) ---
+        // --- Random Data ---
         function fillRandomData() {
-            // สุ่ม Available (1-10)
             for (let j = 0; j < m; j++) {
                 document.getElementById(`avail-${j}`).value = Math.floor(Math.random() * 10) + 1;
             }
-            // สุ่ม Alloc และ Max
             for (let i = 0; i < n; i++) {
                 for (let j = 0; j < m; j++) {
                     let maxVal = Math.floor(Math.random() * 10) + 1; 
-                    let allocVal = Math.floor(Math.random() * (maxVal + 1)); // Alloc <= Max
-                    
+                    let allocVal = Math.floor(Math.random() * (maxVal + 1));
                     document.getElementById(`max-${i}-${j}`).value = maxVal;
                     document.getElementById(`alloc-${i}-${j}`).value = allocVal;
                 }
             }
         }
 
-        // --- ฟังก์ชันคำนวณพร้อม Validation และ Log ---
+        // --- Calculate ---
         function calculateAndShowResult() {
             try {
                 if (!isTableCreated) throw "กรุณาสร้างตารางข้อมูลก่อน";
@@ -325,10 +403,8 @@
                         let maxStr = document.getElementById(`max-${i}-${j}`).value;
 
                         if (allocStr === "" || maxStr === "") throw `Error: ข้อมูล P${i}, R${j} ห้ามเว้นว่าง`;
-                        
                         let a = parseInt(allocStr);
                         let mx = parseInt(maxStr);
-
                         if (a < 0 || mx < 0) throw `Error: ข้อมูล P${i}, R${j} ห้ามติดลบ`;
                         if(a > mx) throw `Error: P${i} (R${j}) มี Allocation (${a}) > Max (${mx})`;
 
@@ -343,19 +419,30 @@
                     available[j] = av;
                 }
 
-                // 2. Render Need Table
+                // 2. Render Need Table with Progress Bars (New Feature!)
                 let needHtml = '<table><thead><tr><th>Process</th>';
-                for(let j=0; j<m; j++) needHtml += `<th>R${j}</th>`;
+                for(let j = 0; j < m; j++) needHtml += `<th>R${j}</th>`;
                 needHtml += '</tr></thead><tbody>';
+                
                 need.forEach((row, i) => {
                     needHtml += `<tr><td>P${i}</td>`;
-                    row.forEach(val => needHtml += `<td>${val}</td>`);
+                    row.forEach((val, j) => {
+                        // คำนวณ % เพื่อสร้างกราฟแท่ง (Allocation / Max)
+                        let allocVal = allocation[i][j];
+                        let maxVal = max[i][j];
+                        let percent = (maxVal === 0) ? 0 : (allocVal / maxVal) * 100;
+                        
+                        needHtml += `<td class="progress-bg">
+                                        <div class="progress-bar" style="width:${percent}%"></div>
+                                        ${val}
+                                     </td>`;
+                    });
                     needHtml += '</tr>';
                 });
                 needHtml += '</tbody></table>';
                 document.getElementById('tbl-need').innerHTML = needHtml;
 
-                // 3. Run Algorithm with Logging
+                // 3. Algorithm
                 let work = [...available];
                 let finish = new Array(n).fill(false);
                 let safeSeq = [];
@@ -370,35 +457,36 @@
                             for (let j = 0; j < m; j++) { 
                                 if (need[i][j] > work[j]) { canAlloc = false; break; } 
                             }
-                            
                             if (canAlloc) {
-                                // Log ความสำเร็จ
                                 logHtml += `<div class="log-entry"><span class="log-success">✔ ตรวจสอบ P${i}:</span> Need [${need[i]}] <= Work [${work}] -> <b>ผ่าน</b></div>`;
-                                
                                 for (let j = 0; j < m; j++) work[j] += allocation[i][j];
-                                
-                                logHtml += `<div class="log-entry" style="padding-left:20px;">-> P${i} คืน Resource: Work ใหม่ = [${work}]</div>`;
-                                
+                                logHtml += `<div class="log-entry" style="padding-left:20px; color:rgba(255,255,255,0.7);">-> P${i} คืน Resource: Work ใหม่ = [${work}]</div>`;
                                 finish[i] = true; safeSeq.push(`P${i}`); count++; found = true;
-                            } else {
-                                // Log ความล้มเหลว (ถ้าอยากให้ละเอียด ตัดบรรทัดนี้ออกได้ถ้ารก)
-                                // logHtml += `<div class="log-entry"><span class="log-fail">✘ ตรวจสอบ P${i}:</span> Need [${need[i]}] > Work [${work}] -> <b>รอ</b></div>`;
                             }
                         }
                     }
                     if (!found) break;
                 }
 
-                // 4. Show Result
+                // 4. Result
                 const resDiv = document.getElementById('result-display');
                 const logDiv = document.getElementById('calculation-log');
                 
                 if (count === n) {
                     resDiv.innerHTML = `<div class="result-box res-safe"><i class="fa-solid fa-circle-check"></i> SAFE STATE<br><span style="font-size:0.8em; font-weight:normal">Safe Sequence: &lt; ${safeSeq.join(', ')} &gt;</span></div>`;
-                    logHtml += `<div class="log-finish">สรุป: ระบบปลอดภัย (Safe Sequence: ${safeSeq.join(', ')})</div>`;
+                    logHtml += `<div style="margin-top:15px; font-weight:bold; color:#69f0ae;">สรุป: ระบบปลอดภัย (Safe Sequence: ${safeSeq.join(', ')})</div>`;
+                    
+                    // --- ยิงพลุฉลอง (Confetti) ---
+                    confetti({
+                        particleCount: 150,
+                        spread: 70,
+                        origin: { y: 0.6 },
+                        colors: ['#a864fd', '#29cdff', '#78ff44', '#ff718d', '#fdff6a']
+                    });
+
                 } else {
                     resDiv.innerHTML = `<div class="result-box res-unsafe"><i class="fa-solid fa-triangle-exclamation"></i> UNSAFE STATE<br><span style="font-size:0.8em; font-weight:normal">Deadlock Risk Detected</span></div>`;
-                    logHtml += `<div class="log-finish" style="color:red;">สรุป: ระบบไม่ปลอดภัย (หา Process ทำงานต่อไม่ได้)</div>`;
+                    logHtml += `<div style="margin-top:15px; font-weight:bold; color:#ff5252;">สรุป: ระบบไม่ปลอดภัย (หา Process ทำงานต่อไม่ได้)</div>`;
                 }
                 
                 logDiv.innerHTML = logHtml;
